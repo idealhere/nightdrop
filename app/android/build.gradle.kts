@@ -29,14 +29,16 @@ subprojects {
     }
 }
 
-// camera_android_camerax compiles against androidx camera-core 1.6, whose classes carry JSpecify
-// nullness annotations; without the annotation classes on its compile path javac stops with
-// "Cannot attach type annotations @org.jspecify.annotations.NonNull". They are only needed to
-// compile, so they go in as compileOnly.
-subprojects {
-    if (name == "camera_android_camerax") {
-        afterEvaluate {
-            dependencies.add("compileOnly", "org.jspecify:jspecify:1.0.0")
+// androidx camera 1.6 (pulled in on its own since 2026-11) breaks the Java compile of the camera
+// plugin ("Cannot attach type annotations @org.jspecify.annotations.NonNull"). Every build up to
+// 2026-10 used the 1.5 line; keep to it until the plugin is updated for 1.6.
+allprojects {
+    configurations.all {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "androidx.camera") {
+                useVersion("1.5.1")
+                because("camera 1.6 does not compile with the camera plugin in use")
+            }
         }
     }
 }

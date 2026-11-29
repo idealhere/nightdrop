@@ -29,20 +29,6 @@ subprojects {
     }
 }
 
-// androidx camera 1.6 (pulled in on its own since 2026-11) breaks the Java compile of the camera
-// plugin ("Cannot attach type annotations @org.jspecify.annotations.NonNull"). Every build up to
-// 2026-10 used the 1.5 line; keep to it until the plugin is updated for 1.6.
-allprojects {
-    configurations.all {
-        resolutionStrategy.eachDependency {
-            if (requested.group == "androidx.camera") {
-                useVersion("1.5.1")
-                because("camera 1.6 does not compile with the camera plugin in use")
-            }
-        }
-    }
-}
-
 subprojects {
     project.evaluationDependsOn(":app")
 }

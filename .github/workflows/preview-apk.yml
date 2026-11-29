@@ -6,7 +6,7 @@ name: Preview Android APK (HTTPS-first)
 # to every push. The APKs are signed with the project's permanent key (repository secrets
 # ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASSWORD), so a later build installs over an earlier
 # one. Builds up to 30 were signed with a throwaway key and must be uninstalled once.
-# Edit the line below to request a fresh build: preview 72
+# Edit the line below to request a fresh build: preview 73
 on:
   push:
     branches: [feature/https-primary-transport]
@@ -50,6 +50,14 @@ jobs:
 
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
 
+      # Gradle and the Android plugins are built with JDK 17. The runner image moved to a newer
+      # default JDK (2026-11), whose javac rejects the camera plugin ("Cannot attach type
+      # annotations"); the image still ships 17, so the build uses that.
+      - name: Use JDK 17
+        run: |
+          jdk="${JAVA_HOME_17_X64:-${JAVA_HOME_21_X64:-}}"
+          if [ -n "$jdk" ]; then echo "JAVA_HOME=$jdk" >> "$GITHUB_ENV"; echo "$jdk/bin" >> "$GITHUB_PATH"; fi
+          echo "JDK: ${jdk:-runner default}"
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable

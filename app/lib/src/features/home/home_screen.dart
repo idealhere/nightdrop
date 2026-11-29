@@ -6,6 +6,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../app.dart';
 import '../../core/app_config.dart';
 import '../../core/app_locale.dart';
+import '../../core/app_look.dart';
 import '../../core/app_version.dart';
 import '../../core/background_delivery.dart';
 import '../../core/nightdrop_core.dart';
@@ -229,8 +230,8 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Container(
               width: 40,
               height: 40,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
+              decoration: BoxDecoration(
+                shape: CyberDog.desert ? BoxShape.rectangle : BoxShape.circle,
                 gradient: CyberDog.outgoing,
                 boxShadow: CyberDog.glow,
               ),
@@ -252,8 +253,8 @@ class _HomeScreenState extends State<HomeScreen> {
         extended: true,
         minExtendedWidth: 212,
         indicatorColor: CyberDog.accent.withValues(alpha: 0.12),
-        selectedIconTheme: const IconThemeData(color: CyberDog.accent),
-        selectedLabelTextStyle: const TextStyle(
+        selectedIconTheme: IconThemeData(color: CyberDog.accent),
+        selectedLabelTextStyle: TextStyle(
           color: CyberDog.accentDark,
           fontWeight: FontWeight.w700,
           fontSize: 14.5,
@@ -403,7 +404,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                   ],
                 ),
-                const VerticalDivider(width: 1, color: CyberDog.hairline),
+                VerticalDivider(width: 1, color: CyberDog.hairline),
                 Expanded(
                   child: _pane(
                     core,
@@ -426,7 +427,7 @@ class _HomeScreenState extends State<HomeScreen> {
               minimum: const EdgeInsets.fromLTRB(14, 0, 14, 12),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(34),
+                  borderRadius: BorderRadius.circular(CyberDog.desert ? 2 : 34),
                   border: Border.all(color: Colors.white, width: 1.5),
                   boxShadow: const [
                     BoxShadow(color: Color(0x2E1C3E78), blurRadius: 28, offset: Offset(0, 10)),
@@ -434,7 +435,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(34),
+                  borderRadius: BorderRadius.circular(CyberDog.desert ? 2 : 34),
                   child: NavigationBarTheme(
                     data: NavigationBarThemeData(
                       // The chosen section: a white icon on a solid blue pill, its name in blue.
@@ -463,7 +464,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       height: 78,
                       backgroundColor: CyberDog.panel,
                       indicatorColor: CyberDog.accent,
-                      indicatorShape: const StadiumBorder(),
+                      indicatorShape: CyberDog.desert
+                          ? const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(2)))
+                          : const StadiumBorder(),
                       // The profile is not along the bottom: shown from a rail, it marks nothing.
                       selectedIndex: _tab > 2 ? 2 : _tab,
                       onDestinationSelected: (i) => setState(() {
@@ -542,7 +545,7 @@ class _TopTabs extends StatelessWidget {
           height: 40,
           alignment: Alignment.bottomLeft,
           padding: const EdgeInsets.only(left: 10),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             border: Border(bottom: BorderSide(color: CyberDog.hairline)),
           ),
           // Scaled down rather than cut off, should a narrow screen or a large font not fit it.
@@ -626,7 +629,7 @@ class _AvatarChoice extends StatelessWidget {
                   color: CyberDog.panel,
                   border: Border.all(color: CyberDog.hairline),
                 ),
-                child: const Icon(Icons.edit_outlined, size: 16, color: CyberDog.accent),
+                child: Icon(Icons.edit_outlined, size: 16, color: CyberDog.accent),
               ),
             ),
           ],
@@ -967,7 +970,7 @@ class _Surface extends StatelessWidget {
         color: CyberDog.panel.withValues(alpha: 0.82),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
-          side: const BorderSide(color: CyberDog.hairline),
+          side: BorderSide(color: CyberDog.hairline),
         ),
         clipBehavior: Clip.antiAlias,
         child: child,
@@ -1051,7 +1054,7 @@ class _Section extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
         child: Text(
           title.toUpperCase(),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
             letterSpacing: 1.2,
             fontWeight: FontWeight.w600,
@@ -1074,13 +1077,13 @@ class _Panel extends StatelessWidget {
           color: CyberDog.panel.withValues(alpha: 0.9),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: CyberDog.hairline),
+            side: BorderSide(color: CyberDog.hairline),
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
               for (var i = 0; i < rows.length; i++) ...[
-                if (i > 0) const Divider(height: 1, indent: 56, color: CyberDog.hairline),
+                if (i > 0) Divider(height: 1, indent: 56, color: CyberDog.hairline),
                 rows[i],
               ],
             ],
@@ -1148,6 +1151,14 @@ class _SettingsTab extends StatelessWidget {
         _Section(l10n.settingsSectionApp),
         _Panel([
           _Item(Icons.language, l10n.switchLanguage, AppLocale.toggle, chevron: false),
+          _Item(
+            Icons.palette_outlined,
+            CyberDog.desert
+                ? AppLocale.pick('Look: Desert (switch to Light)', 'Оформление: пустыня (включить светлое)')
+                : AppLocale.pick('Look: Light (switch to Desert)', 'Оформление: светлое (включить пустыню)'),
+            () => AppLook.setDesert(!CyberDog.desert),
+            chevron: false,
+          ),
           _Item(Icons.info_outline, l10n.aboutMenu, () => _showAbout(context)),
         ]),
         const SizedBox(height: 18),
@@ -1156,7 +1167,7 @@ class _SettingsTab extends StatelessWidget {
             key: const ValueKey('settings-advanced'),
             shape: const Border(),
             collapsedShape: const Border(),
-            leading: const Icon(Icons.tune, color: CyberDog.accentLight),
+            leading: Icon(Icons.tune, color: CyberDog.accentLight),
             title: Text(l10n.settingsSectionAdvanced),
             children: [
               _Item(Icons.visibility_off_outlined, l10n.coverTrafficMenu,

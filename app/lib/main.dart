@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'src/app.dart';
 import 'src/core/app_config.dart';
 import 'src/core/app_locale.dart';
+import 'src/core/app_look.dart';
 import 'src/core/background_delivery.dart';
 import 'src/core/privacy_prefs.dart';
 import 'src/core/profile_name.dart';
@@ -18,6 +19,7 @@ Future<void> main() async {
   // of truth synced from config/app_config.json by `make config`.
   await AppConfig.load();
   await AppLocale.load();
+  await AppLook.load();
   await ProfileName.load();
   await PrivacyPrefs.load();
   // Load the Rust security core (flutter_rust_bridge). The native lib is built and

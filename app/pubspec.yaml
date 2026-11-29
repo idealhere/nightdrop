@@ -54,7 +54,28 @@ flutter:
     - assets/icons/icon-512.png
     - assets/brand/backdrop-light.jpg
     - assets/brand/logo-icon.png
+    - assets/brand/logo-icon-desert.png
+    - assets/brand/backdrop-desert.png
   fonts:
+    # The Desert look: a pixel face for titles, a monospaced one for text (Latin and Cyrillic cuts).
+    - family: Pixel
+      fonts:
+        - asset: assets/fonts/pixel-latin.ttf
+    - family: PixelCyrillic
+      fonts:
+        - asset: assets/fonts/pixel-cyrillic.ttf
+    - family: PlexMono
+      fonts:
+        - asset: assets/fonts/plexmono-latin-400.ttf
+          weight: 400
+        - asset: assets/fonts/plexmono-latin-600.ttf
+          weight: 600
+    - family: PlexMonoCyrillic
+      fonts:
+        - asset: assets/fonts/plexmono-cyrillic-400.ttf
+          weight: 400
+        - asset: assets/fonts/plexmono-cyrillic-600.ttf
+          weight: 600
     # The UI typeface. The Latin and Cyrillic cuts are separate small files; the Cyrillic one
     # is used as a fallback family (see theme.dart).
     - family: Inter

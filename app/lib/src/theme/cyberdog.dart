@@ -1,29 +1,44 @@
 import 'package:flutter/material.dart';
 
-/// CyberDog design tokens used by the chat screen. One place for the colours, radii and glows so
-/// the rest of the app can adopt them screen by screen.
+import '../core/app_look.dart';
+
+/// CyberDog design tokens: one place for the colours and glows, in two looks. The light look is
+/// the default; Desert is the sepia pixel version (see [AppLook]). A token is read when a widget
+/// builds, so a change of look rebuilds the app (see NightdropApp).
 abstract final class CyberDog {
-  static const accent = Color(0xFF1F6FFF);
-  static const accentLight = Color(0xFF2A7BFF);
-  static const accentDark = Color(0xFF1557D8);
+  static bool get desert => AppLook.desert.value;
+
+  static Color get accent => desert ? const Color(0xFF4A766F) : const Color(0xFF1F6FFF);
+  static Color get accentLight => desert ? const Color(0xFF3F6A64) : const Color(0xFF2A7BFF);
+  static Color get accentDark => desert ? const Color(0xFF2F524D) : const Color(0xFF1557D8);
 
   /// The ink of an earned rank. (The name dates from the violet palette.)
-  static const violetSoft = Color(0xFF1557D8);
-  static const hairline = Color(0x3D7A9BD6);
-  static const hairlineBright = Color(0x991F6FFF);
-  static const panel = Color(0xFFFFFFFF);
-  static const rankInk = Color(0xFF8E99AA);
+  static Color get violetSoft => desert ? const Color(0xFF2F524D) : const Color(0xFF1557D8);
+  static Color get hairline => desert ? const Color(0x664A3424) : const Color(0x3D7A9BD6);
+  static Color get hairlineBright => desert ? const Color(0xFF94704F) : const Color(0x991F6FFF);
+  static Color get panel => desert ? const Color(0xFFF6ECD6) : const Color(0xFFFFFFFF);
+  static Color get rankInk => desert ? const Color(0xFF6E5038) : const Color(0xFF8E99AA);
 
-  static const outgoing = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    // Deep enough at both ends for the white text of an outgoing message.
-    colors: [Color(0xFF1F7BFF), Color(0xFF1A5AE8)],
-  );
+  /// "Dog" in the wordmark.
+  static Color get brandDog => desert ? const Color(0xFF3F6A64) : const Color(0xFF22B4F2);
+
+  static LinearGradient get outgoing => LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        // Deep enough at both ends for the white text of an outgoing message.
+        colors: desert
+            ? const [Color(0xFF4A766F), Color(0xFF3F6A64)]
+            : const [Color(0xFF1F7BFF), Color(0xFF1A5AE8)],
+      );
 
   /// The only glow in the chat: a faint one under the send button, slightly stronger on press.
-  static const glow = [BoxShadow(color: Color(0x4D1F6FFF), blurRadius: 12)];
-  static const glowPressed = [BoxShadow(color: Color(0x801F6FFF), blurRadius: 16)];
+  /// In Desert it is a hard pixel shadow instead.
+  static List<BoxShadow> get glow => desert
+      ? const [BoxShadow(color: Color(0xFF2B1D14), offset: Offset(3, 3))]
+      : const [BoxShadow(color: Color(0x4D1F6FFF), blurRadius: 12)];
+  static List<BoxShadow> get glowPressed => desert
+      ? const [BoxShadow(color: Color(0xFF2B1D14), offset: Offset(1, 1))]
+      : const [BoxShadow(color: Color(0x801F6FFF), blurRadius: 16)];
 }
 
 /// The CyberDog mark: an angular dog's head facing right, drawn as a few vector strokes so it stays
@@ -109,10 +124,10 @@ class CyberDogLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Image.asset(
-      'assets/brand/logo-icon.png',
+      CyberDog.desert ? 'assets/brand/logo-icon-desert.png' : 'assets/brand/logo-icon.png',
       width: size,
       height: size,
-      filterQuality: FilterQuality.medium,
+      filterQuality: CyberDog.desert ? FilterQuality.none : FilterQuality.medium,
       errorBuilder: (_, __, ___) => CyberDogMark(size: size),
     );
   }
@@ -135,6 +150,19 @@ class CyberDogAvatar extends StatelessWidget {
   final int? palette;
 
   static int get paletteCount => _palettes.length;
+
+  static const _desertPalettes = <List<Color>>[
+    [Color(0xFF94704F), Color(0xFF6E5038)],
+    [Color(0xFF5F8A84), Color(0xFF3F6A64)],
+    [Color(0xFFB8966C), Color(0xFF94704F)],
+    [Color(0xFF6E5038), Color(0xFF4A3424)],
+    [Color(0xFF9C4A2E), Color(0xFF6E3420)],
+    [Color(0xFFD6BD94), Color(0xFFB8966C)],
+    [Color(0xFF4A766F), Color(0xFF2F524D)],
+    [Color(0xFF4A3424), Color(0xFF2B1D14)],
+  ];
+
+  static List<List<Color>> get _set => CyberDog.desert ? _desertPalettes : _palettes;
 
   /// What the colour is picked from: stays the same for the same chat.
   final String seed;
@@ -161,7 +189,7 @@ class CyberDogAvatar extends StatelessWidget {
     for (final unit in seed.codeUnits) {
       sum = (sum + unit) & 0x7fffffff;
     }
-    return _palettes[sum % _palettes.length];
+    return _set[sum % _set.length];
   }
 
   @override
@@ -171,18 +199,21 @@ class CyberDogAvatar extends StatelessWidget {
       height: radius * 2,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
+        // Desert draws square: pixel art has no round corners.
+        shape: CyberDog.desert ? BoxShape.rectangle : BoxShape.circle,
+        borderRadius: CyberDog.desert ? BorderRadius.circular(2) : null,
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: palette != null ? _palettes[palette! % _palettes.length] : paletteFor(seed),
+          colors: palette != null ? _set[palette! % _set.length] : paletteFor(seed),
         ),
         border: Border.all(color: Colors.white, width: 2),
         boxShadow: const [BoxShadow(color: Color(0x2E1C3E78), blurRadius: 8, offset: Offset(0, 3))],
       ),
       child: group
           ? Icon(Icons.groups_rounded, color: Colors.white, size: radius)
-          : ClipOval(
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(CyberDog.desert ? 2 : radius),
               child: Padding(
                 padding: EdgeInsets.only(top: radius * .16),
                 child: CyberDogLogo(size: radius * 1.62),
@@ -274,7 +305,8 @@ class _CyberDogSendButtonState extends State<CyberDogSendButton> {
           height: 44,
           decoration: BoxDecoration(
             gradient: CyberDog.outgoing,
-            shape: BoxShape.circle,
+            shape: CyberDog.desert ? BoxShape.rectangle : BoxShape.circle,
+            borderRadius: CyberDog.desert ? BorderRadius.circular(2) : null,
             boxShadow: _down ? CyberDog.glowPressed : CyberDog.glow,
           ),
           alignment: Alignment.center,

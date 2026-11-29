@@ -1336,7 +1336,7 @@ class _SystemNoticeState extends State<_SystemNotice> {
           color: CyberDog.panel,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(_open ? 12 : 20),
-            side: const BorderSide(color: CyberDog.hairline),
+            side: BorderSide(color: CyberDog.hairline),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -2121,15 +2121,15 @@ class _Composer extends StatelessWidget {
                   fillColor: CyberDog.panel,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(24),
-                    borderSide: const BorderSide(color: CyberDog.hairline),
+                    borderSide: BorderSide(color: CyberDog.hairline),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(24),
-                    borderSide: const BorderSide(color: CyberDog.hairline),
+                    borderSide: BorderSide(color: CyberDog.hairline),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(24),
-                    borderSide: const BorderSide(color: CyberDog.hairlineBright, width: 1.4),
+                    borderSide: BorderSide(color: CyberDog.hairlineBright, width: 1.4),
                   ),
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
@@ -2178,7 +2178,7 @@ final _composerTile = IconButton.styleFrom(
   backgroundColor: CyberDog.panel,
   shape: RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(12),
-    side: const BorderSide(color: CyberDog.hairline),
+    side: BorderSide(color: CyberDog.hairline),
   ),
 );
 

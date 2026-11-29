@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import 'core/app_locale.dart';
+import 'core/app_look.dart';
 import 'core/background_delivery.dart';
 import 'core/nightdrop_core.dart';
 import 'core/notifications.dart';
@@ -36,7 +37,11 @@ class NightdropApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return NightdropScope(
       core: core,
-      child: ValueListenableBuilder<Locale>(
+      // A change of look rebuilds the whole tree: the colour tokens are read when widgets build.
+      child: ValueListenableBuilder<bool>(
+        valueListenable: AppLook.desert,
+        builder: (context, desert, _) => ValueListenableBuilder<Locale>(
+        key: ValueKey(desert),
         valueListenable: AppLocale.current,
         builder: (context, locale, _) => MaterialApp(
           onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
@@ -49,6 +54,7 @@ class NightdropApp extends StatelessWidget {
               AppBackdrop(child: child ?? const SizedBox.shrink()),
           home: const _Root(),
         ),
+      ),
       ),
     );
   }

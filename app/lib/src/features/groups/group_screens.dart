@@ -687,7 +687,7 @@ final _composerTile = IconButton.styleFrom(
   backgroundColor: CyberDog.panel,
   shape: RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(12),
-    side: const BorderSide(color: CyberDog.hairline),
+    side: BorderSide(color: CyberDog.hairline),
   ),
 );
 
@@ -776,7 +776,7 @@ class _GroupBubble extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 2),
                 child: Text(
                   sender,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: CyberDog.accentLight,

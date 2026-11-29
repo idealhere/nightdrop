@@ -41,7 +41,12 @@ ThemeData _desertTheme() {
     side: BorderSide(color: Color(0xFF2B1D14), width: 2),
   );
   const pixel = TextStyle(fontFamily: 'Pixel', fontFamilyFallback: ['PixelCyrillic'], fontWeight: FontWeight.w400);
-  final base = ThemeData(useMaterial3: true, colorScheme: scheme);
+  final base = ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    fontFamily: 'PlexMono',
+    fontFamilyFallback: const ['PlexMonoCyrillic'],
+  );
   final text = base.textTheme.apply(
     fontFamily: 'PlexMono',
     bodyColor: scheme.onSurface,
@@ -83,7 +88,6 @@ ThemeData _desertTheme() {
     navigationRailTheme: const NavigationRailThemeData(indicatorShape: square),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(shape: outlined),
     chipTheme: const ChipThemeData(shape: square),
-    fontFamilyFallback: const ['PlexMonoCyrillic'],
   );
 }
 

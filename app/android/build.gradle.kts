@@ -29,6 +29,18 @@ subprojects {
     }
 }
 
+// camera_android_camerax compiles against androidx camera-core 1.6, whose classes carry JSpecify
+// nullness annotations; without the annotation classes on its compile path javac stops with
+// "Cannot attach type annotations @org.jspecify.annotations.NonNull". They are only needed to
+// compile, so they go in as compileOnly.
+subprojects {
+    if (name == "camera_android_camerax") {
+        afterEvaluate {
+            dependencies.add("compileOnly", "org.jspecify:jspecify:1.0.0")
+        }
+    }
+}
+
 subprojects {
     project.evaluationDependsOn(":app")
 }

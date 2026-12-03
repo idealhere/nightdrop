@@ -4,6 +4,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../app.dart';
+import '../../core/app_locale.dart';
 import '../../core/models.dart';
 import '../../core/nightdrop_core.dart';
 import '../chat/chat_screen.dart';
@@ -64,6 +65,9 @@ class _InviteTabState extends State<_InviteTab> {
   PairingInvite? _invite;
   bool _requested = false;
 
+  /// Why the invite could not be made (the relay is unreachable, say), or null.
+  String? _inviteError;
+
   /// The chats that existed when this screen opened, so the one the invite creates stands out.
   Set<String> _before = const {};
   NightdropCore? _core;
@@ -80,8 +84,16 @@ class _InviteTabState extends State<_InviteTab> {
     // Listened to directly rather than through a rebuild: the moment the chat exists is the
     // moment to leave, whatever this tab happens to be doing.
     core.addListener(_openNewChat);
+    _makeInvite(core);
+  }
+
+  /// Ask the core for an invite; a failure is shown with a retry instead of an endless spinner.
+  void _makeInvite(NightdropCore core) {
+    if (_inviteError != null) setState(() => _inviteError = null);
     core.createInvite().then((inv) {
       if (mounted) setState(() => _invite = inv);
+    }, onError: (Object e) {
+      if (mounted) setState(() => _inviteError = cleanCoreError(e));
     });
   }
 
@@ -127,7 +139,7 @@ class _InviteTabState extends State<_InviteTab> {
     try {
       await core.addGroupMembers(groupId, [contactId]);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.groupCouldNotChange(e.toString()))));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.groupCouldNotChange(cleanCoreError(e)))));
     }
     if (mounted) navigator.pop();
   }
@@ -148,6 +160,30 @@ class _InviteTabState extends State<_InviteTab> {
               const CircularProgressIndicator(),
               const SizedBox(height: 20),
               Text(l10n.groupInviteJoining, textAlign: TextAlign.center),
+            ],
+          ),
+        ),
+      );
+    }
+    final inviteError = _inviteError;
+    if (invite == null && inviteError != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                AppLocale.pick('Could not make an invite: ', 'Не удалось создать приглашение: ') + inviteError,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                key: const ValueKey('invite-retry'),
+                onPressed: () => _makeInvite(NightdropScope.of(context)),
+                icon: const Icon(Icons.refresh),
+                label: Text(AppLocale.pick('Try again', 'Повторить')),
+              ),
             ],
           ),
         ),
@@ -314,7 +350,8 @@ class _JoinTabState extends State<_JoinTab> {
                   autofocus: true,
                   decoration: InputDecoration(
                     labelText: l10n.shortCodeOrInviteLink,
-                    hintText: '4-cedar-lantern-river  or  cyberdog://pair?…',
+                    hintText: AppLocale.pick('4-cedar-lantern-river  or  cyberdog://pair?…',
+                        '4-cedar-lantern-river  или  cyberdog://pair?…'),
                     border: const OutlineInputBorder(),
                     errorText: _error,
                   ),

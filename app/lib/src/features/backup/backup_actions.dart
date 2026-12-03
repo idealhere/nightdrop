@@ -301,9 +301,13 @@ Future<void> mergeChatBackup(BuildContext context, NightdropCore core) async {
           onPressed: () => Navigator.pop(context),
           child: Text(l10n.cancel),
         ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, controller.text),
-          child: Text(l10n.merge),
+        // Greyed out until something is typed, rather than closing on an empty field.
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: controller,
+          builder: (context, value, _) => FilledButton(
+            onPressed: value.text.isEmpty ? null : () => Navigator.pop(context, controller.text),
+            child: Text(l10n.merge),
+          ),
         ),
       ],
     ),

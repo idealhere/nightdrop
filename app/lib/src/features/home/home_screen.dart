@@ -1287,9 +1287,21 @@ Future<void> _confirmResetTor(BuildContext context, NightdropCore core) async {
     ),
   );
   if (go != true || !context.mounted) return;
-  ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(l10n.resetTorRunning)));
-  await core.resetTorConnection();
+  final messenger = ScaffoldMessenger.of(context);
+  messenger.showSnackBar(SnackBar(content: Text(l10n.resetTorRunning)));
+  // Say how it ended: a menu action that goes quiet cannot be told from one that did nothing.
+  String outcome;
+  try {
+    outcome = await core.resetTorConnection()
+        ? AppLocale.pick('Reconnected to Tor.', 'Подключение к Tor пересоздано.')
+        : AppLocale.pick('Nothing to reset: the app is not connected through Tor right now.',
+            'Сбрасывать нечего: сейчас приложение работает не через Tor.');
+  } catch (e) {
+    outcome = AppLocale.pick('Could not reset Tor: ', 'Не удалось сбросить Tor: ') + cleanCoreError(e);
+  }
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(outcome)));
 }
 
 Future<void> _coverTrafficSettings(BuildContext context, NightdropCore core) async {
@@ -1802,7 +1814,7 @@ Future<void> _editRelays(BuildContext context, NightdropCore core) async {
   try {
     await core.setMyRelays(relays);
   } catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text(l10n.couldNotSaveRelays(e.toString()))));
+    messenger.showSnackBar(SnackBar(content: Text(l10n.couldNotSaveRelays(cleanCoreError(e)))));
     return;
   }
   messenger.showSnackBar(SnackBar(
@@ -1829,7 +1841,7 @@ Future<void> _createServerBackup(BuildContext context, NightdropCore core) async
     );
   } catch (e) {
     messenger.showSnackBar(
-      SnackBar(content: Text(l10n.couldNotBackUpToServer(e.toString()))),
+      SnackBar(content: Text(l10n.couldNotBackUpToServer(cleanCoreError(e)))),
     );
     return;
   }
@@ -1898,7 +1910,7 @@ Future<void> _editMyName(BuildContext context, NightdropCore core) async {
 
 Future<void> _showMyIdentity(BuildContext context, NightdropCore core) async {
   final l10n = AppLocalizations.of(context)!;
-  final id = core.identity?.id ?? '(none)';
+  final id = core.identity?.id ?? '—';
   await showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(

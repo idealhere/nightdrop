@@ -10,6 +10,7 @@ import 'package:record/record.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app.dart';
 import '../../core/media_cache.dart';
+import '../../core/nightdrop_core.dart';
 import '../../theme/cyberdog.dart';
 
 /// The attachment kind and type of a voice message. A build that predates voice messages shows
@@ -104,7 +105,7 @@ class _VoiceRecordingBarState extends State<VoiceRecordingBar> {
       setState(() {});
     } catch (e) {
       await _discard();
-      if (mounted) widget.onCancel(e.toString());
+      if (mounted) widget.onCancel(cleanCoreError(e));
     }
   }
 
@@ -287,7 +288,8 @@ class _VoiceBubbleState extends State<VoiceBubble> {
         _paused = true;
         return;
       }
-      final path = _path ??= await MediaCache.files.putIfAbsent(
+      final path = _path ??= await MediaCache.remember(
+        MediaCache.files,
         widget.mediaId,
         () => core.mediaToFile(widget.mediaId, 'm4a'),
       );

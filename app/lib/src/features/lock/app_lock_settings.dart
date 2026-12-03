@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 
+import '../../core/app_locale.dart';
 import '../../core/background_delivery.dart';
 import '../../core/nightdrop_core.dart';
 
@@ -344,9 +345,13 @@ Future<String?> _askCurrentSecret(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n.cancel),
         ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(controller.text),
-            child: Text(l10n.confirm),
+          // Greyed out until something is typed, rather than closing on an empty field.
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: controller,
+            builder: (context, value, _) => TextButton(
+              onPressed: value.text.isEmpty ? null : () => Navigator.of(context).pop(controller.text),
+              child: Text(l10n.confirm),
+            ),
           ),
         ],
       ),
@@ -418,7 +423,17 @@ Future<void> _enable(BuildContext context, NightdropCore core,
   );
   if (confirmed != true || !context.mounted) return;
 
-  await core.enableStoreLock(secret);
+  try {
+    await core.enableStoreLock(secret);
+  } catch (e) {
+    // Never leave the user guessing whether the lock is on.
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(AppLocale.pick('The lock was NOT turned on: ', 'Блокировка НЕ включена: ') +
+              cleanCoreError(e))));
+    }
+    return;
+  }
   if (!context.mounted) return;
   final messenger = ScaffoldMessenger.of(context);
   messenger.showSnackBar(SnackBar(content: Text(l10n.appLockEnabled)));
@@ -481,9 +496,13 @@ Future<void> _disable(BuildContext context, NightdropCore core) async {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n.cancel),
         ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(controller.text),
-            child: Text(l10n.appLockDisable),
+          // Greyed out until something is typed, rather than closing on an empty field.
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: controller,
+            builder: (context, value, _) => TextButton(
+              onPressed: value.text.isEmpty ? null : () => Navigator.of(context).pop(controller.text),
+              child: Text(l10n.appLockDisable),
+            ),
           ),
         ],
       ),

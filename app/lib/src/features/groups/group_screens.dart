@@ -75,7 +75,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
         MaterialPageRoute<void>(builder: (_) => GroupChatScreen(groupId: id)),
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.groupCouldNotCreate(e.toString()))));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.groupCouldNotCreate(cleanCoreError(e)))));
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -203,7 +203,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     try {
       await core.sendGroupMedia(widget.groupId, audio, kVoiceMime, kVoiceKind);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.groupCouldNotSend(e.toString()))));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.groupCouldNotSend(cleanCoreError(e)))));
     }
   }
 
@@ -231,7 +231,9 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     try {
       await core.sendGroupMessage(widget.groupId, text);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.groupCouldNotSend(e.toString()))));
+      // Give the words back so a failed send does not lose them.
+      if (mounted && _input.text.isEmpty) _input.text = text;
+      messenger.showSnackBar(SnackBar(content: Text(l10n.groupCouldNotSend(cleanCoreError(e)))));
     }
   }
 
@@ -240,7 +242,13 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     final l10n = AppLocalizations.of(context)!;
     final core = NightdropScope.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final picked = (await FilePicker.pickFiles(type: FileType.image))?.files.single;
+    final PlatformFile? picked;
+    try {
+      picked = (await FilePicker.pickFiles(type: FileType.image))?.files.single;
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.groupCouldNotSend(cleanCoreError(e)))));
+      return;
+    }
     final path = picked?.path;
     if (picked == null || path == null) return;
     if (picked.size > kMaxMediaBytes) {
@@ -258,7 +266,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       }
       await core.sendGroupMedia(widget.groupId, bytes, mime, 'image');
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.groupCouldNotSend(e.toString()))));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.groupCouldNotSend(cleanCoreError(e)))));
     }
   }
 
@@ -325,7 +333,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     try {
       await core.unsendGroupMessage(widget.groupId, message.unsendId);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.couldNotDelete(e.toString()))));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.couldNotDelete(cleanCoreError(e)))));
     }
   }
 
@@ -347,6 +355,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   }) async {
     final l10n = AppLocalizations.of(context)!;
     final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -365,7 +374,13 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       ),
     );
     if (ok != true) return;
-    await run();
+    try {
+      await run();
+    } catch (e) {
+      // Say it did not happen, and stay: the group is still here.
+      messenger.showSnackBar(SnackBar(content: Text(l10n.groupCouldNotChange(cleanCoreError(e)))));
+      return;
+    }
     if (leaveScreen) navigator.pop();
   }
 
@@ -376,7 +391,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     try {
       await run();
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.groupCouldNotChange(e.toString()))));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.groupCouldNotChange(cleanCoreError(e)))));
     }
   }
 
@@ -552,7 +567,19 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       builder: (context, _) {
         final group = core.groups.where((g) => g.id == widget.groupId).firstOrNull;
         if (group == null) {
-          return Scaffold(appBar: AppBar(title: Text(l10n.groupLabel)));
+          // Deleted, here or from a notification that outlived it: say so rather than show a blank.
+          return Scaffold(
+            appBar: AppBar(title: Text(l10n.groupLabel)),
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Text(
+                  AppLocale.pick('This group no longer exists.', 'Этой группы больше нет.'),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          );
         }
         final messages = core.groupMessagesFor(group.id);
         _followNewMessages(messages.length);
@@ -877,7 +904,8 @@ class _GroupPhoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final core = NightdropScope.of(context);
-    final bytes = MediaCache.bytes.putIfAbsent(
+    final bytes = MediaCache.remember(
+      MediaCache.bytes,
       mediaId,
       () async => Uint8List.fromList(await core.mediaBytes(mediaId)),
     );

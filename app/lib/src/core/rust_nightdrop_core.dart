@@ -604,20 +604,21 @@ class RustNightdropCore extends NightdropCore {
   /// a way no heuristic caught — previously there was none, and a user in that state had nothing
   /// to try but reinstalling.
   @override
-  Future<void> resetTorConnection() async {
+  Future<bool> resetTorConnection() async {
     if (!_tor) {
       await rust.diagNote(line: 'reset: ignored — not running on Tor');
-      return;
+      return false;
     }
     final key = await _readStoreKey();
     if (key == null) {
       // Locked, or the key is not retrievable. Said out loud: a menu action that silently does
       // nothing is indistinguishable from one that ran and failed to help.
       await rust.diagNote(line: 'reset: no store key available — nothing to rebuild');
-      return;
+      return false;
     }
     await rust.diagNote(line: 'reset: user asked for a fresh Tor connection');
     await _resetTorConnection(await _stateFilePath(), key);
+    return true;
   }
 
   @override

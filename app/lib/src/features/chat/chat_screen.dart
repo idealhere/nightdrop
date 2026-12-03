@@ -81,8 +81,9 @@ String _mimeFor(String ext, bool isVideo) {
 
 /// Human-readable byte size, e.g. "3.2 MB".
 String formatBytes(int bytes) {
-  if (bytes < 1024) return '$bytes B';
-  const units = ['KB', 'MB', 'GB'];
+  final ru = AppLocale.isRussian;
+  if (bytes < 1024) return ru ? '$bytes Б' : '$bytes B';
+  final units = ru ? const ['КБ', 'МБ', 'ГБ'] : const ['KB', 'MB', 'GB'];
   var size = bytes / 1024;
   var unit = 0;
   while (size >= 1024 && unit < units.length - 1) {
@@ -466,7 +467,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final Uint8List data;
     try {
       data = Uint8List.fromList(await core.mediaBytes(m.mediaId));
-    } catch (_) {
+    } catch (e) {
+      _toast(AppLocale.pick('Could not open the photo: ', 'Не удалось открыть фото: ') + cleanCoreError(e));
       return;
     }
     await core.markBurnViewed(widget.contactId, m.burnId);
@@ -518,7 +520,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           .sendMedia(widget.contactId, bytes, mime, kind, thumb);
       _scrollToEnd();
     } catch (e) {
-      _toast(l10n.couldNotSendAttachment(e.toString()));
+      _toast(l10n.couldNotSendAttachment(cleanCoreError(e)));
     }
   }
 
@@ -622,7 +624,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       await NightdropScope.of(context)
           .editMessage(widget.contactId, message.msgId, trimmed);
     } catch (e) {
-      _toast(l10n.couldNotEdit(e.toString()));
+      _toast(l10n.couldNotEdit(cleanCoreError(e)));
     }
   }
 
@@ -697,7 +699,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       await NightdropScope.of(context)
           .unsendMessage(widget.contactId, message.unsendId);
     } catch (e) {
-      _toast(l10n.couldNotDelete(e.toString()));
+      _toast(l10n.couldNotDelete(cleanCoreError(e)));
     }
   }
 
@@ -810,7 +812,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     try {
       await NightdropScope.of(context).setDisappearing(widget.contactId, secs);
     } catch (e) {
-      _toast(l10n.couldNotSetTimer(e.toString()));
+      _toast(l10n.couldNotSetTimer(cleanCoreError(e)));
     }
   }
 
@@ -937,7 +939,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         ),
                       );
                     case 'storage':
-                      core.setRemoteStorage(widget.contactId, !contact.remoteStorage);
+                      core.setRemoteStorage(widget.contactId, !contact.remoteStorage).catchError((Object e) {
+                        _toast(AppLocale.pick('Could not change server storage: ',
+                                'Не удалось переключить хранение на сервере: ') +
+                            cleanCoreError(e));
+                      });
                     case 'timer':
                       _pickDisappearing(contact);
                     case 'name':
@@ -1722,7 +1728,8 @@ class _MediaContent extends StatelessWidget {
     final local = message.localBytes;
     if (local != null) return Future.value(Uint8List.fromList(local));
     final core = NightdropScope.of(context);
-    return MediaCache.bytes.putIfAbsent(
+    return MediaCache.remember(
+      MediaCache.bytes,
       message.mediaId,
       () async => Uint8List.fromList(await core.mediaBytes(message.mediaId)),
     );
@@ -1733,7 +1740,8 @@ class _MediaContent extends StatelessWidget {
   Future<String> _fileFuture(BuildContext context) {
     final core = NightdropScope.of(context);
     final ext = message.mime.split('/').last;
-    return MediaCache.files.putIfAbsent(
+    return MediaCache.remember(
+      MediaCache.files,
       message.mediaId,
       () => core.mediaToFile(message.mediaId, ext),
     );
@@ -1773,7 +1781,8 @@ class _MediaContent extends StatelessWidget {
     if (local != null) return Future.value(Uint8List.fromList(local));
     if (message.thumbId.isEmpty) return null;
     final core = NightdropScope.of(context);
-    return MediaCache.bytes.putIfAbsent(
+    return MediaCache.remember(
+      MediaCache.bytes,
       'thumb:${message.thumbId}',
       () async => Uint8List.fromList(await core.mediaBytes(message.thumbId)),
     );
@@ -2429,8 +2438,9 @@ Widget _redactedBars(int length, Color fg) {
 
 /// "3h", "12m", "45s" — a coarse remaining-time label for an unopened burn message.
 String _shortDuration(Duration d) {
-  if (d.isNegative) return '0s';
-  if (d.inHours > 0) return '${d.inHours}h';
-  if (d.inMinutes > 0) return '${d.inMinutes}m';
-  return '${d.inSeconds}s';
+  final ru = AppLocale.isRussian;
+  if (d.isNegative) return ru ? '0 с' : '0s';
+  if (d.inHours > 0) return ru ? '${d.inHours} ч' : '${d.inHours}h';
+  if (d.inMinutes > 0) return ru ? '${d.inMinutes} мин' : '${d.inMinutes}m';
+  return ru ? '${d.inSeconds} с' : '${d.inSeconds}s';
 }

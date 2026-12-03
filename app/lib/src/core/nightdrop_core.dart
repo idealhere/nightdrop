@@ -93,7 +93,8 @@ abstract class NightdropCore extends ChangeNotifier {
   /// Offered manually because the automatic heal fires at most once per launch and only on
   /// evidence it can see; a device can be unable to reach anyone while believing itself healthy.
   /// No-op on the mock/non-Tor cores.
-  Future<void> resetTorConnection() async {}
+  /// Rebuild the Tor connection. False when there was nothing to reset (not on Tor, or locked).
+  Future<bool> resetTorConnection() async => false;
 
   /// The newer release our onion site advertises, or `null` when this build is current, the
   /// check hasn't run, or it failed. Never a reason to block the user — only to tell them.

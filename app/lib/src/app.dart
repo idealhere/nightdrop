@@ -222,8 +222,10 @@ class _LoadErrorScreen extends StatelessWidget {
     final core = NightdropScope.of(context);
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
+      // Scrollable: with a large system font the long Russian text would push the buttons off
+      // the one screen meant to rescue the user's data.
       body: Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(32),
           child: Column(
             mainAxisSize: MainAxisSize.min,

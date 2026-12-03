@@ -36,6 +36,9 @@ class AppLocale {
   /// service), where there is no `BuildContext` to look translations up from.
   static String pick(String en, String ru) => current.value == russian ? ru : en;
 
+  /// Whether the app is showing Russian now.
+  static bool get isRussian => current.value == russian;
+
   static Future<void> toggle() async {
     final next = current.value == russian ? english : russian;
     current.value = next;

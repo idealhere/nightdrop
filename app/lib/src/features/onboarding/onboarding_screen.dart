@@ -102,7 +102,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     // Without the notification permission Android will not let the service run, so a "yes" that
     // cannot be honoured is recorded as the "no" it effectively is, rather than leaving the user
     // believing they are covered.
-    if (!await BackgroundDelivery.ensurePermission()) return;
+    if (!await BackgroundDelivery.ensurePermission()) {
+      // Said out loud: otherwise the user would believe the "Enable" they tapped took effect.
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          duration: const Duration(seconds: 8),
+          content: Text(AppLocale.pick(
+            'Background delivery is off: notifications are blocked for CyberDog. Allow them in system settings, then turn it on in Settings.',
+            'Фоновая доставка выключена: уведомления для CyberDog запрещены. Разрешите их в настройках телефона и включите доставку в Настройках приложения.',
+          )),
+        ));
+      }
+      return;
+    }
     await BackgroundDelivery.setEnabled(true);
   }
 
@@ -193,9 +205,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             onPressed: () => Navigator.pop(context),
             child: Text(l10n.cancel),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text),
-            child: Text(l10n.restore),
+          // Greyed out until something is typed, rather than closing on an empty field.
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: controller,
+            builder: (context, value, _) => FilledButton(
+              onPressed: value.text.isEmpty ? null : () => Navigator.pop(context, controller.text),
+              child: Text(l10n.restore),
+            ),
           ),
         ],
       ),
@@ -256,9 +272,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             onPressed: () => Navigator.pop(context),
             child: Text(l10n.cancel),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text),
-            child: Text(l10n.restore),
+          // Greyed out until something is typed, rather than closing on an empty field.
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: controller,
+            builder: (context, value, _) => FilledButton(
+              onPressed: value.text.isEmpty ? null : () => Navigator.pop(context, controller.text),
+              child: Text(l10n.restore),
+            ),
           ),
         ],
       ),

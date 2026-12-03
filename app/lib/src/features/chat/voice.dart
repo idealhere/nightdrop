@@ -288,7 +288,7 @@ class _VoiceBubbleState extends State<VoiceBubble> {
         _paused = true;
         return;
       }
-      final path = _path ??= await MediaCache.remember(
+      final path = _path ??= await MediaCache.remember<String>(
         MediaCache.files,
         widget.mediaId,
         () => core.mediaToFile(widget.mediaId, 'm4a'),

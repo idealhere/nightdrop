@@ -164,6 +164,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).first, 'wrong one');
+    await tester.pump(); // Confirm lights up once something is typed.
     await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
 

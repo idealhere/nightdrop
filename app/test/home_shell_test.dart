@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_drop/l10n/app_localizations.dart';
 import 'package:night_drop/src/app.dart';
+import 'package:night_drop/src/core/app_look.dart';
 import 'package:night_drop/src/core/mock_nightdrop_core.dart';
 import 'package:night_drop/src/core/privacy_prefs.dart';
 import 'package:night_drop/src/features/chat/chat_screen.dart';
@@ -116,6 +117,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('My address'), findsOneWidget);
     expect(find.text('Anon'), findsOneWidget, reason: 'no name chosen yet');
+  });
+
+  testWidgets('the look is chosen in Settings and the app redraws in it', (tester) async {
+    addTearDown(() => AppLook.current.value = Look.light);
+    await _home(tester, size: const Size(390, 1200));
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Look: Light'));
+    await tester.pumpAndSettle();
+    for (final look in Look.values) {
+      expect(find.byKey(ValueKey('look-${look.name}')), findsOneWidget);
+    }
+    await tester.tap(find.byKey(const ValueKey('look-terminal')));
+    await tester.pumpAndSettle();
+    expect(AppLook.current.value, Look.terminal);
   });
 
   testWidgets('the avatar can be changed in the profile', (tester) async {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/app_look.dart';
 import 'cyberdog.dart';
 
 /// The CyberDog wordmark: mixed case, with "Dog" in the light cyan of the logo.
@@ -19,9 +20,21 @@ class BrandTitle extends StatelessWidget {
         ],
       ),
       style: TextStyle(
-        // The pixel face in Desert, a size smaller: it is wide.
-        fontFamily: CyberDog.desert ? 'Pixel' : null,
-        fontFamilyFallback: CyberDog.desert ? const ['PixelCyrillic'] : null,
+        // Each look's title face; the pixel one a size smaller, it is wide.
+        fontFamily: switch (CyberDog.look) {
+          Look.desert => 'Pixel',
+          Look.terminal => 'PlexMono',
+          Look.field => 'Oswald',
+          Look.arctic => 'Manrope',
+          Look.light => null,
+        },
+        fontFamilyFallback: switch (CyberDog.look) {
+          Look.desert => const ['PixelCyrillic'],
+          Look.terminal => const ['PlexMonoCyrillic'],
+          Look.field => const ['OswaldCyrillic'],
+          Look.arctic => const ['ManropeCyrillic'],
+          Look.light => null,
+        },
         fontSize: CyberDog.desert ? fontSize * .72 : fontSize,
         fontWeight: FontWeight.w700,
         letterSpacing: .2,

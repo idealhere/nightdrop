@@ -38,10 +38,10 @@ class NightdropApp extends StatelessWidget {
     return NightdropScope(
       core: core,
       // A change of look rebuilds the whole tree: the colour tokens are read when widgets build.
-      child: ValueListenableBuilder<bool>(
-        valueListenable: AppLook.desert,
-        builder: (context, desert, _) => ValueListenableBuilder<Locale>(
-        key: ValueKey(desert),
+      child: ValueListenableBuilder<Look>(
+        valueListenable: AppLook.current,
+        builder: (context, look, _) => ValueListenableBuilder<Locale>(
+        key: ValueKey(look),
         valueListenable: AppLocale.current,
         builder: (context, locale, _) => MaterialApp(
           onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,

@@ -2,43 +2,118 @@ import 'package:flutter/material.dart';
 
 import '../core/app_look.dart';
 
-/// CyberDog design tokens: one place for the colours and glows, in two looks. The light look is
-/// the default; Desert is the sepia pixel version (see [AppLook]). A token is read when a widget
-/// builds, so a change of look rebuilds the app (see NightdropApp).
-abstract final class CyberDog {
-  static bool get desert => AppLook.desert.value;
+/// The colours of one look.
+class _Tokens {
+  const _Tokens({
+    required this.accent,
+    required this.accentLight,
+    required this.accentDark,
+    required this.violetSoft,
+    required this.hairline,
+    required this.hairlineBright,
+    required this.panel,
+    required this.rankInk,
+    required this.brandDog,
+    required this.outgoing,
+    required this.glow,
+    required this.glowPressed,
+  });
 
-  static Color get accent => desert ? const Color(0xFF4A766F) : const Color(0xFF1F6FFF);
-  static Color get accentLight => desert ? const Color(0xFF3F6A64) : const Color(0xFF2A7BFF);
-  static Color get accentDark => desert ? const Color(0xFF2F524D) : const Color(0xFF1557D8);
+  final Color accent, accentLight, accentDark, violetSoft, hairline, hairlineBright, panel, rankInk, brandDog;
+  final List<Color> outgoing;
+  final List<BoxShadow> glow, glowPressed;
+}
+
+/// CyberDog design tokens: one place for the colours and glows, for each look (see [AppLook]).
+/// A token is read when a widget builds, so a change of look rebuilds the app (see NightdropApp).
+abstract final class CyberDog {
+  static Look get look => AppLook.current.value;
+  static bool get desert => look == Look.desert;
+
+  /// Every look but the light one draws square corners.
+  static bool get square => look != Look.light;
+
+  static const _hardShadow = [BoxShadow(color: Color(0xFF2B1D14), offset: Offset(3, 3))];
+  static const _hardPressed = [BoxShadow(color: Color(0xFF2B1D14), offset: Offset(1, 1))];
+
+  static const _looks = <Look, _Tokens>{
+    Look.light: _Tokens(
+      accent: Color(0xFF1F6FFF), accentLight: Color(0xFF2A7BFF), accentDark: Color(0xFF1557D8),
+      violetSoft: Color(0xFF1557D8), hairline: Color(0x3D7A9BD6), hairlineBright: Color(0x991F6FFF),
+      panel: Color(0xFFFFFFFF), rankInk: Color(0xFF8E99AA), brandDog: Color(0xFF22B4F2),
+      outgoing: [Color(0xFF1F7BFF), Color(0xFF1A5AE8)],
+      glow: [BoxShadow(color: Color(0x4D1F6FFF), blurRadius: 12)],
+      glowPressed: [BoxShadow(color: Color(0x801F6FFF), blurRadius: 16)],
+    ),
+    Look.desert: _Tokens(
+      accent: Color(0xFF4A766F), accentLight: Color(0xFF3F6A64), accentDark: Color(0xFF2F524D),
+      violetSoft: Color(0xFF2F524D), hairline: Color(0x664A3424), hairlineBright: Color(0xFF94704F),
+      panel: Color(0xFFF6ECD6), rankInk: Color(0xFF6E5038), brandDog: Color(0xFF3F6A64),
+      outgoing: [Color(0xFF4A766F), Color(0xFF3F6A64)],
+      glow: _hardShadow, glowPressed: _hardPressed,
+    ),
+    Look.terminal: _Tokens(
+      accent: Color(0xFF2F7A45), accentLight: Color(0xFF58D978), accentDark: Color(0xFF245F36),
+      violetSoft: Color(0xFF8CF0A2), hairline: Color(0x803A6B45), hairlineBright: Color(0xFF58D978),
+      panel: Color(0xFF101811), rankInk: Color(0xFF7CB487), brandDog: Color(0xFF58D978),
+      outgoing: [Color(0xFF2F7A45), Color(0xFF276B3B)],
+      glow: [BoxShadow(color: Color(0x6658D978), blurRadius: 10)],
+      glowPressed: [BoxShadow(color: Color(0x9958D978), blurRadius: 14)],
+    ),
+    Look.field: _Tokens(
+      accent: Color(0xFFB8541A), accentLight: Color(0xFF4B5320), accentDark: Color(0xFF8C3F12),
+      violetSoft: Color(0xFF4B5320), hairline: Color(0x401F2316), hairlineBright: Color(0xFF4B5320),
+      panel: Color(0xFFE6DDBD), rankInk: Color(0xFF5A5E40), brandDog: Color(0xFFB8541A),
+      outgoing: [Color(0xFFB8541A), Color(0xFFA04812)],
+      glow: [BoxShadow(color: Color(0xFF1F2316), offset: Offset(3, 3))],
+      glowPressed: [BoxShadow(color: Color(0xFF1F2316), offset: Offset(1, 1))],
+    ),
+    Look.arctic: _Tokens(
+      accent: Color(0xFFC8352A), accentLight: Color(0xFF2C5A4C), accentDark: Color(0xFF9E2A21),
+      violetSoft: Color(0xFF2C5A4C), hairline: Color(0xFFD7E4EA), hairlineBright: Color(0xFFC8352A),
+      panel: Color(0xFFFFFFFF), rankInk: Color(0xFF5B7068), brandDog: Color(0xFFC8352A),
+      outgoing: [Color(0xFFC8352A), Color(0xFFB02E25)],
+      glow: [BoxShadow(color: Color(0x33173129), blurRadius: 10, offset: Offset(0, 3))],
+      glowPressed: [BoxShadow(color: Color(0x55173129), blurRadius: 12, offset: Offset(0, 2))],
+    ),
+  };
+
+  static _Tokens get _t => _looks[look]!;
+
+  static Color get accent => _t.accent;
+  static Color get accentLight => _t.accentLight;
+  static Color get accentDark => _t.accentDark;
 
   /// The ink of an earned rank. (The name dates from the violet palette.)
-  static Color get violetSoft => desert ? const Color(0xFF2F524D) : const Color(0xFF1557D8);
-  static Color get hairline => desert ? const Color(0x664A3424) : const Color(0x3D7A9BD6);
-  static Color get hairlineBright => desert ? const Color(0xFF94704F) : const Color(0x991F6FFF);
-  static Color get panel => desert ? const Color(0xFFF6ECD6) : const Color(0xFFFFFFFF);
-  static Color get rankInk => desert ? const Color(0xFF6E5038) : const Color(0xFF8E99AA);
+  static Color get violetSoft => _t.violetSoft;
+  static Color get hairline => _t.hairline;
+  static Color get hairlineBright => _t.hairlineBright;
+  static Color get panel => _t.panel;
+  static Color get rankInk => _t.rankInk;
 
   /// "Dog" in the wordmark.
-  static Color get brandDog => desert ? const Color(0xFF3F6A64) : const Color(0xFF22B4F2);
+  static Color get brandDog => _t.brandDog;
 
+  /// Deep enough at both ends for the white text of an outgoing message.
   static LinearGradient get outgoing => LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        // Deep enough at both ends for the white text of an outgoing message.
-        colors: desert
-            ? const [Color(0xFF4A766F), Color(0xFF3F6A64)]
-            : const [Color(0xFF1F7BFF), Color(0xFF1A5AE8)],
+        colors: _t.outgoing,
       );
 
-  /// The only glow in the chat: a faint one under the send button, slightly stronger on press.
-  /// In Desert it is a hard pixel shadow instead.
-  static List<BoxShadow> get glow => desert
-      ? const [BoxShadow(color: Color(0xFF2B1D14), offset: Offset(3, 3))]
-      : const [BoxShadow(color: Color(0x4D1F6FFF), blurRadius: 12)];
-  static List<BoxShadow> get glowPressed => desert
-      ? const [BoxShadow(color: Color(0xFF2B1D14), offset: Offset(1, 1))]
-      : const [BoxShadow(color: Color(0x801F6FFF), blurRadius: 16)];
+  /// The glow under the send button, slightly stronger on press; a hard shadow where the look is
+  /// drawn rather than lit.
+  static List<BoxShadow> get glow => _t.glow;
+  static List<BoxShadow> get glowPressed => _t.glowPressed;
+
+  /// The logo picture for the look, and whether it is pixel art (drawn without smoothing).
+  static String get logoAsset => switch (look) {
+        Look.desert => 'assets/brand/logo-icon-desert.png',
+        Look.terminal => 'assets/brand/logo-icon-terminal.png',
+        Look.field => 'assets/brand/logo-icon-field.png',
+        _ => 'assets/brand/logo-icon.png',
+      };
+  static bool get pixelArt => look == Look.desert || look == Look.terminal;
 }
 
 /// The CyberDog mark: an angular dog's head facing right, drawn as a few vector strokes so it stays
@@ -124,10 +199,10 @@ class CyberDogLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Image.asset(
-      CyberDog.desert ? 'assets/brand/logo-icon-desert.png' : 'assets/brand/logo-icon.png',
+      CyberDog.logoAsset,
       width: size,
       height: size,
-      filterQuality: CyberDog.desert ? FilterQuality.none : FilterQuality.medium,
+      filterQuality: CyberDog.pixelArt ? FilterQuality.none : FilterQuality.medium,
       errorBuilder: (_, __, ___) => CyberDogMark(size: size),
     );
   }
@@ -162,7 +237,46 @@ class CyberDogAvatar extends StatelessWidget {
     [Color(0xFF4A3424), Color(0xFF2B1D14)],
   ];
 
-  static List<List<Color>> get _set => CyberDog.desert ? _desertPalettes : _palettes;
+  static const _terminalPalettes = <List<Color>>[
+    [Color(0xFF2F7A45), Color(0xFF1C4A2A)],
+    [Color(0xFF3E8F57), Color(0xFF245F36)],
+    [Color(0xFF4FA866), Color(0xFF2F6B3F)],
+    [Color(0xFF26543A), Color(0xFF15301F)],
+    [Color(0xFF5BB56F), Color(0xFF2F7A45)],
+    [Color(0xFF356B4A), Color(0xFF1F3F2C)],
+    [Color(0xFF46A05E), Color(0xFF276B3B)],
+    [Color(0xFF2B6140), Color(0xFF173522)],
+  ];
+
+  static const _fieldPalettes = <List<Color>>[
+    [Color(0xFF4B5320), Color(0xFF33391A)],
+    [Color(0xFF7A7046), Color(0xFF5A532F)],
+    [Color(0xFFB8541A), Color(0xFF8C3F12)],
+    [Color(0xFF5E6A2E), Color(0xFF3F4720)],
+    [Color(0xFF8A7D4F), Color(0xFF665C37)],
+    [Color(0xFF3B4028), Color(0xFF262A18)],
+    [Color(0xFFA0602A), Color(0xFF7A471C)],
+    [Color(0xFF6B7340), Color(0xFF4B5320)],
+  ];
+
+  static const _arcticPalettes = <List<Color>>[
+    [Color(0xFF2C5A4C), Color(0xFF1C3F35)],
+    [Color(0xFF4F7D92), Color(0xFF345A6B)],
+    [Color(0xFFC8352A), Color(0xFF9E2A21)],
+    [Color(0xFF3D6E62), Color(0xFF275247)],
+    [Color(0xFF6C8C99), Color(0xFF4A6874)],
+    [Color(0xFF1F4A3E), Color(0xFF13302A)],
+    [Color(0xFF7FA3B3), Color(0xFF557B8C)],
+    [Color(0xFF8E3A33), Color(0xFF6B2A25)],
+  ];
+
+  static List<List<Color>> get _set => switch (CyberDog.look) {
+        Look.light => _palettes,
+        Look.desert => _desertPalettes,
+        Look.terminal => _terminalPalettes,
+        Look.field => _fieldPalettes,
+        Look.arctic => _arcticPalettes,
+      };
 
   /// What the colour is picked from: stays the same for the same chat.
   final String seed;
@@ -199,9 +313,9 @@ class CyberDogAvatar extends StatelessWidget {
       height: radius * 2,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        // Desert draws square: pixel art has no round corners.
-        shape: CyberDog.desert ? BoxShape.rectangle : BoxShape.circle,
-        borderRadius: CyberDog.desert ? BorderRadius.circular(2) : null,
+        // Every look but the light one draws square.
+        shape: CyberDog.square ? BoxShape.rectangle : BoxShape.circle,
+        borderRadius: CyberDog.square ? BorderRadius.circular(2) : null,
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -213,7 +327,7 @@ class CyberDogAvatar extends StatelessWidget {
       child: group
           ? Icon(Icons.groups_rounded, color: Colors.white, size: radius)
           : ClipRRect(
-              borderRadius: BorderRadius.circular(CyberDog.desert ? 2 : radius),
+              borderRadius: BorderRadius.circular(CyberDog.square ? 2 : radius),
               child: Padding(
                 padding: EdgeInsets.only(top: radius * .16),
                 child: CyberDogLogo(size: radius * 1.62),
@@ -305,8 +419,8 @@ class _CyberDogSendButtonState extends State<CyberDogSendButton> {
           height: 44,
           decoration: BoxDecoration(
             gradient: CyberDog.outgoing,
-            shape: CyberDog.desert ? BoxShape.rectangle : BoxShape.circle,
-            borderRadius: CyberDog.desert ? BorderRadius.circular(2) : null,
+            shape: CyberDog.square ? BoxShape.rectangle : BoxShape.circle,
+            borderRadius: CyberDog.square ? BorderRadius.circular(2) : null,
             boxShadow: _down ? CyberDog.glowPressed : CyberDog.glow,
           ),
           alignment: Alignment.center,

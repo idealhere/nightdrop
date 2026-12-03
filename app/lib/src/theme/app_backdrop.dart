@@ -11,10 +11,10 @@ class AppBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Desert: the faded pixel desert of the site, scaled up without smoothing.
-    if (AppLook.desert.value) {
-      return DecoratedBox(
-        decoration: const BoxDecoration(
+    // The other looks: each its own picture behind every screen.
+    final skin = switch (AppLook.current.value) {
+      // The faded pixel desert of the site, scaled up without smoothing.
+      Look.desert => const BoxDecoration(
           color: Color(0xFFEBDCBC),
           image: DecorationImage(
             image: AssetImage('assets/brand/backdrop-desert.png'),
@@ -23,9 +23,35 @@ class AppBackdrop extends StatelessWidget {
             filterQuality: FilterQuality.none,
           ),
         ),
-        child: child,
-      );
-    }
+      // A dark tube: scan lines and a faint grid, repeated.
+      Look.terminal => const BoxDecoration(
+          color: Color(0xFF0B100C),
+          image: DecorationImage(
+            image: AssetImage('assets/brand/backdrop-terminal.png'),
+            repeat: ImageRepeat.repeat,
+            filterQuality: FilterQuality.none,
+          ),
+        ),
+      // Khaki with faded camouflage.
+      Look.field => const BoxDecoration(
+          color: Color(0xFFCFC4A0),
+          image: DecorationImage(
+            image: AssetImage('assets/brand/backdrop-field.png'),
+            repeat: ImageRepeat.repeat,
+          ),
+        ),
+      // Snow, with a mountain ridge along the top.
+      Look.arctic => const BoxDecoration(
+          color: Color(0xFFF4F8FA),
+          image: DecorationImage(
+            image: AssetImage('assets/brand/backdrop-arctic.png'),
+            fit: BoxFit.fitWidth,
+            alignment: Alignment.topCenter,
+          ),
+        ),
+      Look.light => null,
+    };
+    if (skin != null) return DecoratedBox(decoration: skin, child: child);
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: Color(0xFFF6F8FC),

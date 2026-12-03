@@ -231,7 +231,7 @@ class _HomeScreenState extends State<HomeScreen> {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                shape: CyberDog.desert ? BoxShape.rectangle : BoxShape.circle,
+                shape: CyberDog.square ? BoxShape.rectangle : BoxShape.circle,
                 gradient: CyberDog.outgoing,
                 boxShadow: CyberDog.glow,
               ),
@@ -427,7 +427,7 @@ class _HomeScreenState extends State<HomeScreen> {
               minimum: const EdgeInsets.fromLTRB(14, 0, 14, 12),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(CyberDog.desert ? 2 : 34),
+                  borderRadius: BorderRadius.circular(CyberDog.square ? 2 : 34),
                   border: Border.all(color: Colors.white, width: 1.5),
                   boxShadow: const [
                     BoxShadow(color: Color(0x2E1C3E78), blurRadius: 28, offset: Offset(0, 10)),
@@ -435,7 +435,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(CyberDog.desert ? 2 : 34),
+                  borderRadius: BorderRadius.circular(CyberDog.square ? 2 : 34),
                   child: NavigationBarTheme(
                     data: NavigationBarThemeData(
                       // The chosen section: a white icon on a solid blue pill, its name in blue.
@@ -464,7 +464,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       height: 78,
                       backgroundColor: CyberDog.panel,
                       indicatorColor: CyberDog.accent,
-                      indicatorShape: CyberDog.desert
+                      indicatorShape: CyberDog.square
                           ? const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(2)))
                           : const StadiumBorder(),
                       // The profile is not along the bottom: shown from a rail, it marks nothing.
@@ -1043,6 +1043,29 @@ class _DetailRoute extends PageRoute<void> {
       (settings as _DetailPage).child;
 }
 
+/// The looks of the app, one tap each; the app redraws in the chosen one at once.
+Future<void> _pickLook(BuildContext context) async {
+  final chosen = await showModalBottomSheet<Look>(
+    context: context,
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final look in Look.values)
+            ListTile(
+              key: ValueKey('look-${look.name}'),
+              leading: Icon(look == AppLook.current.value ? Icons.radio_button_checked : Icons.radio_button_off),
+              title: Text(AppLook.label(look)),
+              subtitle: Text(AppLook.hint(look)),
+              onTap: () => Navigator.pop(context, look),
+            ),
+        ],
+      ),
+    ),
+  );
+  if (chosen != null && chosen != AppLook.current.value) await AppLook.set(chosen);
+}
+
 /// A small heading between groups of settings.
 class _Section extends StatelessWidget {
   const _Section(this.title);
@@ -1153,11 +1176,8 @@ class _SettingsTab extends StatelessWidget {
           _Item(Icons.language, l10n.switchLanguage, AppLocale.toggle, chevron: false),
           _Item(
             Icons.palette_outlined,
-            CyberDog.desert
-                ? AppLocale.pick('Look: Desert (switch to Light)', 'Оформление: пустыня (включить светлое)')
-                : AppLocale.pick('Look: Light (switch to Desert)', 'Оформление: светлое (включить пустыню)'),
-            () => AppLook.setDesert(!CyberDog.desert),
-            chevron: false,
+            '${AppLocale.pick('Look', 'Оформление')}: ${AppLook.label(AppLook.current.value)}',
+            () => _pickLook(context),
           ),
           _Item(Icons.info_outline, l10n.aboutMenu, () => _showAbout(context)),
         ]),

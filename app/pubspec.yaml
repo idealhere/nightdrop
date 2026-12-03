@@ -56,7 +56,29 @@ flutter:
     - assets/brand/logo-icon.png
     - assets/brand/logo-icon-desert.png
     - assets/brand/backdrop-desert.png
+    - assets/brand/logo-icon-terminal.png
+    - assets/brand/logo-icon-field.png
+    - assets/brand/backdrop-terminal.png
+    - assets/brand/backdrop-field.png
+    - assets/brand/backdrop-arctic.png
   fonts:
+    # Field and Arctic title faces (Latin and Cyrillic cuts).
+    - family: Oswald
+      fonts:
+        - asset: assets/fonts/oswald-latin-600.ttf
+          weight: 600
+    - family: OswaldCyrillic
+      fonts:
+        - asset: assets/fonts/oswald-cyrillic-600.ttf
+          weight: 600
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/manrope-latin-800.ttf
+          weight: 800
+    - family: ManropeCyrillic
+      fonts:
+        - asset: assets/fonts/manrope-cyrillic-800.ttf
+          weight: 800
     # The Desert look: a pixel face for titles, a monospaced one for text (Latin and Cyrillic cuts).
     - family: Pixel
       fonts:

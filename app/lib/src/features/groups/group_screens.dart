@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../app.dart';
+import '../../core/app_locale.dart';
 import '../../core/media_cache.dart';
 import '../../core/models.dart';
 import '../../core/nightdrop_core.dart';
@@ -49,6 +50,18 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
     super.dispose();
   }
 
+  /// A tap before anyone is picked: tell what is missing instead of doing nothing.
+  void _pickFirst() {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(AppLocale.pick(
+          'Pick at least one person for the group.',
+          'Выберите хотя бы одного человека в группу.',
+        )),
+      ));
+  }
+
   Future<void> _create() async {
     final l10n = AppLocalizations.of(context)!;
     final core = NightdropScope.of(context);
@@ -80,10 +93,25 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
           final contacts = core.contacts;
           final capable = core.groupCapableContacts;
           if (contacts.isEmpty) {
+            // Nobody to put in a group yet: say so and offer the way to add someone.
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(32),
-                child: Text(l10n.groupNoContacts, textAlign: TextAlign.center),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(l10n.groupNoContacts, textAlign: TextAlign.center),
+                    const SizedBox(height: 24),
+                    FilledButton.icon(
+                      key: const ValueKey('group-add-contact'),
+                      onPressed: () => Navigator.of(context).pushReplacement(
+                        MaterialPageRoute<void>(builder: (_) => const PairingScreen()),
+                      ),
+                      icon: const Icon(Icons.person_add_alt_1),
+                      label: Text(AppLocale.pick('Add a contact', 'Добавить контакт')),
+                    ),
+                  ],
+                ),
               ),
             );
           }
@@ -136,12 +164,15 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
           );
         },
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const ValueKey('group-create'),
-        onPressed: _picked.isEmpty || _busy ? null : _create,
-        icon: const Icon(Icons.check),
-        label: Text(l10n.groupCreate),
-      ),
+      // Without contacts there is nothing to create: the button would only look broken.
+      floatingActionButton: core.contacts.isEmpty
+          ? null
+          : FloatingActionButton.extended(
+              key: const ValueKey('group-create'),
+              onPressed: _busy ? null : (_picked.isEmpty ? _pickFirst : _create),
+              icon: const Icon(Icons.check),
+              label: Text(l10n.groupCreate),
+            ),
     );
   }
 }

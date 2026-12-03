@@ -4,6 +4,7 @@ import 'package:night_drop/l10n/app_localizations.dart';
 import 'package:night_drop/src/app.dart';
 import 'package:night_drop/src/core/mock_nightdrop_core.dart';
 import 'package:night_drop/src/features/groups/group_screens.dart';
+import 'package:night_drop/src/features/pairing/pairing_screen.dart';
 
 Widget _host(MockNightdropCore core, Widget child) => NightdropScope(
       core: core,
@@ -30,10 +31,11 @@ void main() {
     await tester.pumpWidget(_host(core, const CreateGroupScreen()));
     await tester.pumpAndSettle();
 
-    // Nobody picked yet: the group cannot be created.
+    // Nobody picked yet: the group cannot be created, and the tap says why.
     await tester.tap(find.byKey(const ValueKey('group-create')));
     await tester.pumpAndSettle();
     expect(core.groups, isEmpty);
+    expect(find.byType(SnackBar), findsOneWidget);
 
     await tester.enterText(find.byKey(const ValueKey('group-name')), 'Night shift');
     await tester.tap(find.byType(CheckboxListTile).first);
@@ -44,6 +46,18 @@ void main() {
     expect(core.groups.single.name, 'Night shift');
     expect(find.byType(GroupChatScreen), findsOneWidget);
     expect(find.text('Night shift'), findsOneWidget);
+  });
+
+  testWidgets('with no contacts the screen offers to add one instead of a dead button', (tester) async {
+    final core = MockNightdropCore();
+    await tester.runAsync(core.createIdentity);
+    await tester.pumpWidget(_host(core, const CreateGroupScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('group-create')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('group-add-contact')));
+    await tester.pumpAndSettle();
+    expect(find.byType(PairingScreen), findsOneWidget);
   });
 
   testWidgets('a message typed in a group appears in its history', (tester) async {

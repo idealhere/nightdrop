@@ -3,6 +3,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../app.dart';
+import '../../core/app_locale.dart';
 import '../../core/nightdrop_core.dart';
 import '../../core/models.dart';
 import '../pairing/scan_screen.dart';
@@ -24,6 +25,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
   String? _number;
   String? _qr;
   bool _busy = false;
+  bool _loadFailed = false;
 
   @override
   void didChangeDependencies() {
@@ -33,6 +35,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
 
   Future<void> _load() async {
     final core = NightdropScope.of(context);
+    if (_loadFailed) setState(() => _loadFailed = false);
     try {
       final number = await core.safetyNumber(widget.contactId);
       final qr = await core.safetyQr(widget.contactId);
@@ -42,7 +45,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
         _qr = qr;
       });
     } catch (_) {
-      if (mounted) setState(() => _number = 'unavailable');
+      if (mounted) setState(() => _loadFailed = true);
     }
   }
 
@@ -71,8 +74,21 @@ class _VerifyScreenState extends State<VerifyScreen> {
             ? l10n.verifiedMatch
             : l10n.verifiedNoMatch(widget.name)),
       ));
+    } catch (e) {
+      if (mounted) _say(AppLocale.pick('Could not check the code: ', 'Не удалось проверить код: ') + cleanCoreError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _say(String text) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+  Future<void> _setVerified(NightdropCore core, bool on) async {
+    try {
+      await core.setVerified(widget.contactId, on);
+    } catch (e) {
+      if (mounted) _say(AppLocale.pick('Could not save: ', 'Не удалось сохранить: ') + cleanCoreError(e));
     }
   }
 
@@ -105,6 +121,21 @@ class _VerifyScreenState extends State<VerifyScreen> {
                 _PeerVerifiedBanner(name: widget.name),
               ],
               const SizedBox(height: 20),
+              if (_loadFailed) ...[
+                Text(
+                  AppLocale.pick('Could not load the safety number.', 'Не удалось загрузить код безопасности.'),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Center(
+                  child: TextButton.icon(
+                    key: const ValueKey('verify-retry'),
+                    onPressed: _load,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(AppLocale.pick('Try again', 'Повторить')),
+                  ),
+                ),
+              ] else
               SelectableText(
                 _number ?? '…',
                 textAlign: TextAlign.center,
@@ -145,9 +176,10 @@ class _VerifyScreenState extends State<VerifyScreen> {
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
-                onPressed: _busy
+                // Nothing to vouch for until the number is on screen.
+                onPressed: _busy || _number == null
                     ? null
-                    : () => core.setVerified(widget.contactId, !verified),
+                    : () => _setVerified(core, !verified),
                 icon: Icon(verified ? Icons.close : Icons.check),
                 label: Text(verified ? l10n.markAsUnverified : l10n.markAsVerified),
               ),

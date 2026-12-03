@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../app.dart';
+import '../../core/app_locale.dart';
 import '../../core/models.dart';
 import '../../core/nightdrop_core.dart';
 
@@ -56,7 +57,17 @@ class _BridgesScreenState extends State<BridgesScreen> {
   Future<void> _save(NightdropCore core) async {
     final l10n = AppLocalizations.of(context)!;
     setState(() => _saving = true);
-    final result = await core.writeBridges(_controller.text);
+    final BridgeSave result;
+    try {
+      result = await core.writeBridges(_controller.text);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(AppLocale.pick('Could not save bridges: ', 'Не удалось сохранить мосты: ') +
+              cleanCoreError(e))));
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _rejected = result.rejected;
@@ -89,7 +100,20 @@ class _BridgesScreenState extends State<BridgesScreen> {
         ),
       );
       if (restart == true && mounted) {
-        await core.retryStart();
+        // Reconnecting takes a while; keep Save busy so a second tap cannot start a second
+        // reconnect on top of the first.
+        setState(() => _saving = true);
+        try {
+          await core.retryStart();
+        } catch (e) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text(AppLocale.pick('Could not reconnect: ', 'Не удалось переподключиться: ') +
+                    cleanCoreError(e))));
+          }
+        } finally {
+          if (mounted) setState(() => _saving = false);
+        }
         if (mounted) Navigator.of(context).pop();
       }
     }

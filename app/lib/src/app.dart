@@ -4,12 +4,15 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import 'core/app_locale.dart';
+import 'core/app_look.dart';
 import 'core/background_delivery.dart';
 import 'core/nightdrop_core.dart';
 import 'core/notifications.dart';
 import 'features/home/home_screen.dart';
 import 'features/lock/lock_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
+import 'theme/app_backdrop.dart';
 import 'theme/theme.dart';
 
 /// Exposes the [NightdropCore] to the widget tree. Read it with `NightdropScope.of(context)`;
@@ -34,13 +37,24 @@ class NightdropApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return NightdropScope(
       core: core,
-      child: MaterialApp(
-        onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
-        debugShowCheckedModeBanner: false,
-        theme: nightdropTheme(),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const _Root(),
+      // A change of look rebuilds the whole tree: the colour tokens are read when widgets build.
+      child: ValueListenableBuilder<Look>(
+        valueListenable: AppLook.current,
+        builder: (context, look, _) => ValueListenableBuilder<Locale>(
+        key: ValueKey(look),
+        valueListenable: AppLocale.current,
+        builder: (context, locale, _) => MaterialApp(
+          onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
+          debugShowCheckedModeBanner: false,
+          theme: nightdropTheme(),
+          locale: locale,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) =>
+              AppBackdrop(child: child ?? const SizedBox.shrink()),
+          home: const _Root(),
+        ),
+      ),
       ),
     );
   }
@@ -175,8 +189,6 @@ class _SplashState extends State<_Splash> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text('👻', style: TextStyle(fontSize: 64)),
-            const SizedBox(height: 16),
             const SizedBox(
               height: 22,
               width: 22,
@@ -210,8 +222,10 @@ class _LoadErrorScreen extends StatelessWidget {
     final core = NightdropScope.of(context);
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
+      // Scrollable: with a large system font the long Russian text would push the buttons off
+      // the one screen meant to rescue the user's data.
       body: Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(32),
           child: Column(
             mainAxisSize: MainAxisSize.min,

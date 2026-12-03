@@ -15,6 +15,19 @@ class MediaCache {
   /// Decrypted temp-file paths per media id (videos opened in the system player).
   static final Map<String, Future<String>> files = {};
 
+  /// The cached decrypt for [key], or a fresh one from [compute]. A decrypt that fails is
+  /// forgotten, so the next attempt tries again instead of showing the same error forever.
+  static Future<T> remember<T>(Map<String, Future<T>> cache, String key, Future<T> Function() compute) {
+    final existing = cache[key];
+    if (existing != null) return existing;
+    final fresh = compute();
+    cache[key] = fresh;
+    fresh.then((_) {}, onError: (Object _) {
+      if (identical(cache[key], fresh)) cache.remove(key);
+    });
+    return fresh;
+  }
+
   /// Drop every cached decrypt and delete the plaintext temp files written by
   /// `mediaToFile` (the Rust core names them `nightdrop-media-<id>.<ext>` in the OS temp
   /// dir). Best-effort: a file the OS already reclaimed, or one held open by an external

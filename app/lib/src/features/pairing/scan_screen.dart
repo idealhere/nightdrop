@@ -12,12 +12,13 @@ import '../../../l10n/app_localizations.dart';
 /// camera that never fires a scan. Callers use this to offer paste-the-link pairing instead.
 bool get canScanQr => Platform.isAndroid || Platform.isIOS;
 
-/// Returns true if [raw] is a pre-authorized Night Drop pairing payload (§5a):
-/// `nightdrop://pair?addr=...&ik=...&otk=...`.
+/// Returns true if [raw] is a pre-authorized CyberDog pairing payload (§5a):
+/// `cyberdog://pair?addr=...&ik=...&otk=...`.
 bool isNightdropInvite(String raw) {
   final uri = Uri.tryParse(raw);
   return uri != null &&
-      uri.scheme == 'nightdrop' &&
+      // 'nightdrop' is what builds before the rename wrote; both are the same invite.
+      (uri.scheme == 'cyberdog' || uri.scheme == 'nightdrop') &&
       uri.host == 'pair' &&
       uri.queryParameters.containsKey('ik');
 }
@@ -32,7 +33,7 @@ bool isScannablePairing(String raw) =>
     isNightdropInvite(raw) || looksLikeShortCode(raw);
 
 /// Camera QR scanner. Pops with the scanned payload string. By default it only accepts a valid
-/// Night Drop invite (pairing); pass [raw] to accept **any** QR text (used by verify-by-QR, whose
+/// CyberDog invite (pairing); pass [raw] to accept **any** QR text (used by verify-by-QR, whose
 /// payload is a safety fingerprint, not a pairing URI).
 class ScanScreen extends StatefulWidget {
   const ScanScreen({super.key, this.raw = false, this.title});
@@ -62,7 +63,7 @@ const _scanDeadline = Duration(seconds: 5);
 /// pre-authorized QR often needs several passes before one lands.
 const _scanRetryInterval = Duration(milliseconds: 150);
 
-class _ScanScreenState extends State<ScanScreen> {
+class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   bool _handled = false;
 
   /// Set once a QR decoded cleanly but wasn't a pairing payload. Distinguishes "I can't read any
@@ -72,8 +73,8 @@ class _ScanScreenState extends State<ScanScreen> {
   /// Fires [_scanDeadline] after scanning starts if nothing usable has been read.
   Timer? _deadline;
 
-  /// True once the deadline passed. Scanning is paused until the user retries, so the camera
-  /// isn't left running against a QR it will never accept.
+  /// True once the deadline passed and the hint was shown. Scanning goes on regardless: a reader
+  /// that quietly stopped once the hint was swiped away looked alive but could never scan again.
   bool _gaveUp = false;
 
   /// Camera runtime-permission status. `null` while the first request is in flight. We gate the
@@ -100,11 +101,24 @@ class _ScanScreenState extends State<ScanScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (canScanQr) _requestPermission();
+  }
+
+  /// Back from system Settings: if the camera was allowed there, show the reader without another tap.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !canScanQr) return;
+    final perm = _perm;
+    if (perm == null || perm.isGranted) return;
+    Permission.camera.status.then((status) {
+      if (mounted && status != _perm) setState(() => _perm = status);
+    });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _watchdog?.cancel();
     _deadline?.cancel();
     super.dispose();
@@ -115,7 +129,7 @@ class _ScanScreenState extends State<ScanScreen> {
     _deadline?.cancel();
     if (!canScanQr) return;
     _deadline = Timer(_scanDeadline, () {
-      if (!mounted || _handled || _cameraError != null) return;
+      if (!mounted || _handled || _gaveUp || _cameraError != null) return;
       setState(() => _gaveUp = true);
       final l10n = AppLocalizations.of(context)!;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -162,7 +176,7 @@ class _ScanScreenState extends State<ScanScreen> {
 
   void _onScan(Code code) {
     _onFrame();
-    if (_handled || _gaveUp) return;
+    if (_handled) return;
     final text = code.text?.trim();
     if (text == null || text.isEmpty) return;
     if (!(widget.raw || isScannablePairing(text))) {
@@ -174,6 +188,7 @@ class _ScanScreenState extends State<ScanScreen> {
     _handled = true;
     _watchdog?.cancel();
     _deadline?.cancel();
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     setState(() => _detected = true);
     // Let the "connecting" overlay paint one frame before we pop, so the successful read is
     // visibly acknowledged rather than the camera just disappearing.
